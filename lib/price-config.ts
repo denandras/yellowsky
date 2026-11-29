@@ -1,13 +1,15 @@
 import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { getS4Config } from "./s4-config";
+import { getS4ArtPrefix, getS4Config } from "./s4-config";
 
 /**
  * The A4/A3 print prices live in the bucket so the owner can change them from
  * /admin/prices without a deploy. Amounts are in fillér (1 Ft = 100 fillér),
  * exactly like Stripe expects.
  *
- * Stored at _yellowsky/_config/prices.json. Missing/invalid file = defaults,
- * so the shop keeps working if the object is ever deleted.
+ * Stored beside the artwork project it belongs to, inside the documents tree:
+ * documents/002 Szakma/02 Vizuális/Képzőművészet/_yellowsky/_config/prices.json
+ * (the key is derived from S4_ART_PREFIX so a prefix change carries it along).
+ * Missing/invalid file = defaults, so the shop keeps working if it is deleted.
  */
 export type PriceSettings = {
   a4: number;
@@ -15,7 +17,22 @@ export type PriceSettings = {
   updatedAt: string | null;
 };
 
-const KEY = "_yellowsky/_config/prices.json";
+/** Fallback when S4_ART_PREFIX is unset; keeps the config next to the project. */
+const DEFAULT_KEY = "documents/002 Szakma/02 Vizuális/Képzőművészet/_yellowsky/_config/prices.json";
+
+/**
+ * The artwork root is the shared project folder (`.../_yellowsky/`), the config
+ * folder is a sibling of `_web/` inside it. Deriving it from S4_ART_PREFIX means
+ * there is no second path to keep in sync.
+ */
+function priceConfigKey(): string {
+  const prefix = getS4ArtPrefix();
+  if (!prefix) return DEFAULT_KEY;
+  const trimmed = prefix.replace(/\/+$/, "");
+  const project = trimmed.endsWith("/_web") ? trimmed.slice(0, -"/_web".length) : trimmed;
+  return `${project}/_config/prices.json`;
+}
+
 const DEFAULTS: PriceSettings = { a4: 1600000, a3: 2400000, updatedAt: null };
 const TTL_MS = 60_000;
 
@@ -45,7 +62,7 @@ export async function getPrices(): Promise<PriceSettings> {
   let value: PriceSettings = DEFAULTS;
   try {
     const { s3, bucket } = s3Client();
-    const res = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: KEY }));
+    const res = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: priceConfigKey() }));
     const text = await res.Body?.transformToString();
     const parsed = text ? JSON.parse(text) : null;
     if (parsed && isAmount(parsed.a4) && isAmount(parsed.a3)) {
@@ -73,7 +90,7 @@ export async function setPrices(a4: number, a3: number): Promise<PriceSettings> 
   await s3.send(
     new PutObjectCommand({
       Bucket: bucket,
-      Key: KEY,
+      Key: priceConfigKey(),
       Body: JSON.stringify(value, null, 2),
       ContentType: "application/json",
     }),
