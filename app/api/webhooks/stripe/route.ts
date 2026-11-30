@@ -127,6 +127,24 @@ async function handleSuccessfulOrder(
       };
     });
 
+    // --- Ownership guard ---------------------------------------------------
+    // Every app on the shared Stripe account (recordings, tickets, this shop)
+    // receives every checkout.session.completed. Without this guard a recording
+    // payment gets a YellowSky order confirmation AND a 2026-Y- számla — a second
+    // NAV-reported invoice for money that belongs to another business.
+    // Shop sessions are the only ones whose line items are artwork products,
+    // and every synced product carries metadata.filename.
+    const ownedByShop =
+      lineItems.data.length > 0 &&
+      lineItems.data.every((item) => {
+        const product = item.price?.product as Stripe.Product | undefined;
+        return Boolean(product?.metadata?.filename);
+      });
+    if (!ownedByShop) {
+      console.log("Not a webshop session, ignored:", session.id);
+      return;
+    }
+
     const totalAmount = session.amount_total ? session.amount_total / 100 : 0;
     const currency = session.currency?.toUpperCase() || "EUR";
 
