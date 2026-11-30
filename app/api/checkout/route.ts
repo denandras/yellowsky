@@ -42,6 +42,9 @@ export async function POST(request: NextRequest) {
         allowed_countries: ["HU", "AT", "BE", "BG", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "GB", "US", "CA"],
       },
       allow_promotion_codes: true,
+      // Ownership marker: the same Stripe account also runs the recording site and
+      // the ticket shop, and every endpoint receives every event.
+      metadata: { app: "ys" },
     });
 
     return NextResponse.json({ url: session.url });

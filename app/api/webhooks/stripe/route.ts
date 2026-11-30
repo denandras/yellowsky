@@ -127,7 +127,17 @@ async function handleSuccessfulOrder(
       };
     });
 
-    // --- Ownership guard ---------------------------------------------------
+    // --- Ownership marker ---------------------------------------------------
+    // Every app on the shared Stripe account receives every event; `metadata.app`
+    // says whose session this is. Sessions created before the marker existed have
+    // no `app` and fall through to the line-item check below.
+    const sessionApp = session.metadata?.app;
+    if (sessionApp && sessionApp !== "ys") {
+      console.log("Foreign app session, ignored:", session.id, sessionApp);
+      return;
+    }
+
+    // --- Ownership guard (legacy sessions without metadata.app) -------------
     // Every app on the shared Stripe account (recordings, tickets, this shop)
     // receives every checkout.session.completed. Without this guard a recording
     // payment gets a YellowSky order confirmation AND a 2026-Y- számla — a second
