@@ -98,6 +98,34 @@ async function handleSuccessfulOrder(
   eventType: string = "completed"
 ) {
   try {
+    await fulfilPaidSession(session, stripe, eventType);
+  } catch (error) {
+    console.error("Error handling successful order:", error);
+    // Don't throw - webhook should return 200 to prevent Stripe retries
+  }
+}
+
+/**
+ * Recovery entry point (app/api/admin/recover-orders). Re-reads the session
+ * from Stripe and runs the normal handler with errors PROPAGATED, so a cron
+ * can report "this paid order still did not process" instead of a silent 200.
+ */
+export async function recoverSession(sessionId: string, stripe: Stripe) {
+  const session = await stripe.checkout.sessions.retrieve(sessionId);
+  await fulfilPaidSession(session, stripe, "recovery");
+  return { session: session.id, payment_status: session.payment_status };
+}
+
+/**
+ * The actual paid-order pipeline. Throws on any failure the caller should see;
+ * `handleSuccessfulOrder` is the webhook-safe wrapper around it.
+ */
+async function fulfilPaidSession(
+  session: Stripe.Checkout.Session,
+  stripe: Stripe,
+  eventType: string
+): Promise<void> {
+    try {
     // Get line items with product details
     const lineItems = await stripe.checkout.sessions.listLineItems(session.id, {
       expand: ["data.price.product"],
@@ -129,21 +157,22 @@ async function handleSuccessfulOrder(
 
     // --- Ownership marker ---------------------------------------------------
     // Every app on the shared Stripe account receives every event; `metadata.app`
-    // says whose session this is. Sessions created before the marker existed have
-    // no `app` and fall through to the line-item check below.
+    // says whose session this is (the ticket shop writes "rk", the recording
+    // flow "rec", this shop "ys"). NO marker = not ours: this handler issues a
+    // NAV-reported számla and mails a receipt, so an unattributed session must
+    // never reach it. (Before 2026-12-03 a missing marker fell through to the
+    // line-item check and a recording's session — whose product has no
+    // `metadata.filename` — stayed "unowned" only by luck of the product.)
     const sessionApp = session.metadata?.app;
-    if (sessionApp && sessionApp !== "ys") {
-      console.log("Foreign app session, ignored:", session.id, sessionApp);
+    if (sessionApp !== "ys") {
+      console.log("Not a YellowSky session, ignored:", session.id, sessionApp ?? "(no app marker)");
       return;
     }
 
-    // --- Ownership guard (legacy sessions without metadata.app) -------------
-    // Every app on the shared Stripe account (recordings, tickets, this shop)
-    // receives every checkout.session.completed. Without this guard a recording
-    // payment gets a YellowSky order confirmation AND a 2026-Y- számla — a second
-    // NAV-reported invoice for money that belongs to another business.
-    // Shop sessions are the only ones whose line items are artwork products,
-    // and every synced product carries metadata.filename.
+    // --- Second guard: the line items must be artwork products --------------
+    // Belt to the marker's braces. Every synced art product carries
+    // `metadata.filename`; a session that claims to be ours but sells something
+    // else must not get an artwork invoice.
     const ownedByShop =
       lineItems.data.length > 0 &&
       lineItems.data.every((item) => {
@@ -268,10 +297,19 @@ async function handleSuccessfulOrder(
         .catch(() => undefined);
     }
 
-  } catch (error) {
-    console.error("Error handling successful order:", error);
-    // Don't throw - webhook should return 200 to prevent Stripe retries
-  }
+    } catch (error) {
+      // A paid order whose handling threw is money without fulfilment: tell the
+      // owner on Discord in the same breath as the error, then rethrow so the
+      // recovery cron (and a Stripe retry) sees it. Never swallow this quietly —
+      // the shop has no orders table, the alert is the only record.
+      console.error("Error handling successful order:", error);
+      await postDiscordAlert(
+        `Paid order \`${session.id}\` FAILED to process: ${
+          error instanceof Error ? error.message : String(error)
+        }\nRecovery: /api/admin/recover-orders (lookback 10 days) or Stripe resend.`,
+      ).catch(() => undefined);
+      throw error;
+    }
 }
 
 async function handleFailedPayment(
