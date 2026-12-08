@@ -14,7 +14,8 @@
  *
  * Auth: cron secret header (Vercel cron) or `?key=<ADMIN_API_KEY>`.
  */
-import { NextResponse, type NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { timingSafeEqual } from "node:crypto";
 import Stripe from "stripe";
 
 import { getStripeSecretKey } from "@/lib/stripe-config";
@@ -34,7 +35,11 @@ function authorized(req: NextRequest): boolean {
   // Vercel cron: Authorization: Bearer $CRON_SECRET.
   const cronSecret = process.env.CRON_SECRET;
   if (!cronSecret) return false;
-  return req.headers.get("authorization") === `Bearer ${cronSecret}`;
+  // Timing-safe compare: a plain === leaks the secret byte-by-byte through
+  // response timing on a route that touches orders and invoices.
+  const given = Buffer.from(req.headers.get("authorization") ?? "");
+  const want = Buffer.from(`Bearer ${cronSecret}`);
+  return given.length === want.length && timingSafeEqual(given, want);
 }
 
 export async function GET(req: NextRequest) {

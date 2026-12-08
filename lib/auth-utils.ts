@@ -58,10 +58,12 @@ export function getAdminApiKey(): string | null {
 export function validateAdminAuth(request: NextRequest): { valid: boolean; error?: string } {
   const configuredKey = getAdminApiKey();
 
-  // If no key configured, allow access (development mode)
+  // Fail CLOSED: a missing key must never open the admin surface.
+  // (Before 2026-12-08 this returned valid:true, so a single absent env var
+  // exposed every admin route, including Stripe repricing and NAV reporting.)
   if (!configuredKey) {
-    console.warn("ADMIN_API_KEY not configured - admin endpoints are unprotected");
-    return { valid: true };
+    console.error("ADMIN_API_KEY not configured - refusing all admin requests");
+    return { valid: false, error: "Admin API key not configured" };
   }
 
   // Check Authorization header
