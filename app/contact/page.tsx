@@ -12,6 +12,15 @@ export const metadata: Metadata = {
     description: 'Get in touch for inquiries about prints or collaborations.',
     url: `${SITE_URL}/contact`,
     type: 'website',
+    // A page-level openGraph block replaces the layout's, images included —
+    // so the site's main image is restated here rather than inherited.
+    images: [{ url: '/hero.jpg', width: 1200, height: 630, alt: 'Yellowsky – yellow sketches by András Dénes' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Contact | Yellowsky',
+    description: 'Get in touch for inquiries about prints or collaborations.',
+    images: ['/hero.jpg'],
   },
 };
 

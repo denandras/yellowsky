@@ -26,6 +26,15 @@ export const metadata: Metadata = {
     description: 'Browse and purchase fine art prints on hemp paper — architectural sketches by András Dénes. Free worldwide shipping. A4 and A3 sizes available.',
     url: `${SITE_URL}/webshop`,
     type: 'website',
+    // Page declares openGraph, so it must carry an image or Next drops the
+    // inherited one — the shop's own poster frame, then the site image.
+    images: [{ url: '/hero.jpg', width: 1200, height: 630, alt: 'Yellowsky webshop – fine art prints on hemp paper' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Webshop – Buy Fine Art Prints | Yellowsky',
+    description: 'Browse and purchase fine art prints on hemp paper — architectural sketches by András Dénes.',
+    images: ['/hero.jpg'],
   },
 };
 

@@ -4,6 +4,7 @@ import { getArtworkBySlug } from "@/lib/artwork-data";
 import { cookies } from "next/headers";
 import ArtworkPageClient from "@/components/artwork-page-client";
 import { resolveSiteLanguage, SITE_LANGUAGE_COOKIE } from "@/lib/site-language";
+import { SITE_URL } from "@/lib/config";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -32,13 +33,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: "Artwork not found" };
   }
 
+  // Social share image is always the artwork's main view (viewUrl), never the
+  // JPG preview (heroUrl): the preview is a stand-in for scrolling, not the work.
+  const shareImage = artwork.viewUrl;
+
   return {
     title: artwork.title,
     description: artwork.alt,
     openGraph: {
       title: `${artwork.title} | Yellowsky`,
       description: artwork.alt,
-      images: [artwork.heroUrl ?? artwork.viewUrl],
+      type: "website",
+      url: `${SITE_URL}/artwork/${artwork.slug}`,
+      images: [{ url: shareImage, alt: artwork.title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${artwork.title} | Yellowsky`,
+      description: artwork.alt,
+      images: [shareImage],
     },
   };
 }
