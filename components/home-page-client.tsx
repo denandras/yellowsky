@@ -194,7 +194,7 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
       >
         #yellowskychallenge
       </button>
-      -t, ami azóta is végigkíséri az utamat.{" "}
+      {" "}kihívást, ami azóta is végigkíséri az utamat.{" "}
       <a
         href="https://andrasdenes.com"
         target="_blank"
@@ -217,7 +217,7 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
       >
         #yellowskychallenge
       </button>
-      , and that journey hasn&apos;t stopped since.{" "}
+      {" "}myself, and that journey hasn&apos;t stopped since.{" "}
       After my{" "}
       <a
         href="https://andrasdenes.com"
