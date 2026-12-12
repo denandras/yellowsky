@@ -87,11 +87,15 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     let raf = 0;
+    let last = -1;
     const apply = () => {
       raf = 0;
       if (!mobile.matches || reduced.matches) {
         // Desktop and reduced-motion: no animation, content fully visible.
-        el.style.opacity = '1';
+        if (last !== 1) {
+          el.style.opacity = '1';
+          last = 1;
+        }
         return;
       }
       // Fade completes 22% of a viewport into the scroll — the copy is
@@ -99,7 +103,15 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
       // the middle of the screen, and is opaque long before it is centred.
       const distance = Math.max(120, window.innerHeight * 0.22);
       const opacity = Math.min(1, Math.max(0, window.scrollY / distance));
-      el.style.opacity = String(opacity);
+      // Only touch the DOM when the value changes. This wrapper lives inside
+      // the glass card, so every style write invalidates a subtree of a
+      // backdrop-filtered element and makes the browser re-composite (and
+      // re-blur) the card — writing the same "1" on every scroll frame was a
+      // continuous repaint of the panel, seen as shimmer behind the text.
+      if (opacity !== last) {
+        el.style.opacity = String(opacity);
+        last = opacity;
+      }
     };
     const queue = () => {
       if (raf) return;
@@ -314,29 +326,6 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
         loading={checkoutLoading}
       />
 
-      {/* SVG Filter Definition for Liquid Glass Effect */}
-      <svg className="absolute w-0 h-0" aria-hidden="true">
-        <defs>
-          <filter id="liquid-glass-distortion" x="-20%" y="-20%" width="140%" height="140%">
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.012 0.012"
-              numOctaves="3"
-              seed="42"
-              result="noise"
-            />
-            <feGaussianBlur in="noise" stdDeviation="1.5" result="blurred" />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="blurred"
-              scale="25"
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
-        </defs>
-      </svg>
-
       {/* Fixed background - hero image with title overlay.
 
           Height is `100lvh`, NOT `100dvh`: iOS Safari updates `dvh` on
@@ -486,8 +475,6 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
             {/* Story Glass Card */}
             <section id="story" style={{ scrollMarginTop: '24px' }}>
               <div className="glass-panel !rounded-2xl">
-                {/* Distortion filter layer */}
-                <div className="absolute inset-0 rounded-2xl backdrop-filter-[url(#liquid-glass-distortion)]" />
                 {/* Glass overlay - darker tone */}
                 <div data-glass-scroll className="absolute inset-0 rounded-2xl bg-gradient-to-br from-black/20 via-black/15 to-black/10 backdrop-blur-2xl" />
                 {/* Specular highlight */}
@@ -500,7 +487,7 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
                   {labels.storyParagraphs.map((paragraph, idx) => (
                     <p
                       key={`story-${idx}`}
-                      className="text-base leading-relaxed text-white/85 text-left drop-shadow-sm"
+                      className="text-base leading-relaxed text-white/85 text-left text-shadow-sm"
                     >
                       {paragraph}
                     </p>
@@ -516,8 +503,6 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
                 className="block w-full"
               >
                 <div className={`glass-panel !rounded-2xl group ${heroLoaded ? 'opacity-100' : 'opacity-0'}`} style={{ transition: 'opacity 600ms ease-out' }}>
-                  {/* Distortion filter layer */}
-                  <div className="absolute inset-0 rounded-2xl backdrop-filter-[url(#liquid-glass-distortion)]" />
                   {/* Glass overlay - darker tone */}
                   <div data-glass-scroll className="absolute inset-0 rounded-2xl bg-gradient-to-br from-black/25 via-black/18 to-black/12 backdrop-blur-xl" />
                   {/* Specular highlight */}
@@ -531,7 +516,7 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
                       <IconShoppingBag className="size-6" />
                     </div>
                     <div>
-                      <h3 className="font-display text-xl font-semibold text-white drop-shadow-sm">
+                      <h3 className="font-display text-xl font-semibold text-white text-shadow-sm">
                         {labels.ctaTitle}
                       </h3>
                       <p className="mt-1 text-xs font-medium tracking-widest text-white/70">
@@ -546,8 +531,6 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
             {/* Footer Glass Card */}
             <footer>
               <div className={`glass-panel !rounded-2xl ${heroLoaded ? 'opacity-100' : 'opacity-0'}`} style={{ transition: 'opacity 600ms ease-out' }}>
-                {/* Distortion filter layer */}
-                <div className="absolute inset-0 rounded-2xl backdrop-filter-[url(#liquid-glass-distortion)]" />
                 {/* Glass overlay - darker tone */}
                 <div data-glass-scroll className="absolute inset-0 rounded-2xl bg-gradient-to-br from-black/18 via-black/12 to-black/8 backdrop-blur-xl" />
                 {/* Specular highlight */}
@@ -697,13 +680,11 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
         @media (max-width: 767px) {
           .story-fade {
             opacity: 0;
-            will-change: opacity;
           }
         }
         @media (prefers-reduced-motion: reduce) {
           .story-fade {
             opacity: 1 !important;
-            will-change: auto;
           }
         }
 
