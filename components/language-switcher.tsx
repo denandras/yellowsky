@@ -56,6 +56,13 @@ export function useSiteLanguage(initialLanguage?: SiteLanguage) {
     persistLanguage(language);
   }, [language]);
 
+  // The document's lang attribute has to follow the copy, not the server
+  // render: Hungarian text under lang="en" is read by screen readers with
+  // English phonetics and broken by English hyphenation rules.
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
   // Listen for changes from other components/tabs
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
