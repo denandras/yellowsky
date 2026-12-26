@@ -28,7 +28,6 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
   const [isMobile, setIsMobile] = useState(false);
   const heroRef = useRef<HTMLDivElement>(null);
   const heroTextRef = useRef<HTMLDivElement>(null);
-  const storyFadeRef = useRef<HTMLDivElement>(null);
   const showTitleRef = useRef(false);
   useEffect(() => setMounted(true), []);
 
@@ -57,76 +56,6 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
     checkMobile();
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
-  }, []);
-
-  // Story copy fade-in (the fold-peek fix).
-  //
-  // The story card sits one hero-height down. Since the hero and its spacer
-  // are now sized in `lvh` (not `dvh`), the card starts exactly one *large*
-  // viewport down and no longer peeks above the fold on iOS at all — the
-  // fade is kept as a guard for the toolbar-visible state, where the visual
-  // viewport is shorter than `lvh`. Opacity is driven straight from scroll
-  // offset and written to the DOM: no React state (a re-render per frame
-  // re-painted the glass panels), no IntersectionObserver (a positive bottom
-  // rootMargin fires at load here, because the card already overlaps the
-  // fold; a negative one arrives too late — both were tried and rejected).
-  //
-  // Scope and safety:
-  //  - Mobile only. Desktop never peeks (spacer = viewport), so it is left
-  //    exactly as it is.
-  //  - Opacity only, and only on the text wrapper. That wrapper contains no
-  //    backdrop-filter, so Safari composites text instead of re-blurring the
-  //    glass on every frame — the transform/filter reveal was what flickered.
-  //  - Nothing resizes or moves: one existing div, opacity only.
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const el = storyFadeRef.current;
-    if (!el) return;
-
-    const mobile = window.matchMedia('(max-width: 767px)');
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-    let raf = 0;
-    let last = -1;
-    const apply = () => {
-      raf = 0;
-      if (!mobile.matches || reduced.matches) {
-        // Desktop and reduced-motion: no animation, content fully visible.
-        if (last !== 1) {
-          el.style.opacity = '1';
-          last = 1;
-        }
-        return;
-      }
-      // Fade completes 22% of a viewport into the scroll — the copy is
-      // unreadable at rest, is already on its way in when the card reaches
-      // the middle of the screen, and is opaque long before it is centred.
-      const distance = Math.max(120, window.innerHeight * 0.22);
-      const opacity = Math.min(1, Math.max(0, window.scrollY / distance));
-      // Only touch the DOM when the value changes. This wrapper lives inside
-      // the glass card, so every style write invalidates a subtree of a
-      // backdrop-filtered element and makes the browser re-composite (and
-      // re-blur) the card — writing the same "1" on every scroll frame was a
-      // continuous repaint of the panel, seen as shimmer behind the text.
-      if (opacity !== last) {
-        el.style.opacity = String(opacity);
-        last = opacity;
-      }
-    };
-    const queue = () => {
-      if (raf) return;
-      raf = window.requestAnimationFrame(apply);
-    };
-
-    window.addEventListener('scroll', queue, { passive: true });
-    window.addEventListener('resize', queue);
-    apply();
-
-    return () => {
-      window.removeEventListener('scroll', queue);
-      window.removeEventListener('resize', queue);
-      if (raf) window.cancelAnimationFrame(raf);
-    };
   }, []);
 
   // Scroll tracking for hero fade — written straight to the DOM so
@@ -195,51 +124,53 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
     }, 1500);
   };
 
-  const storyParagraphsHu = [
-    <>Egy jó kép beszélgetést indít - nem csupán szép. Ezek a rajzok vonalról vonalra készültek, és kiszállításuk előtt meglesheted, hogyan festenek majd faladon.</>,
-    "A printek kenderpapírra, fine art minőségben készülnek, A4-es vagy A3-as méretben, világszerte díjmentesen kiszállítva.",
-    <>A rajzolás 2020-ban, egy otthoni kihívással kezdődött: elindítottam a{" "}
-      <button
-        type="button"
-        onClick={openInstagram}
-        className="font-semibold text-yellow-400 underline decoration-yellow-400/30 underline-offset-2 transition-colors hover:text-yellow-300 cursor-pointer"
-      >
+  // Hungarian one-letter words and the common short conjunctions must not
+  // end a line (hu-copy: `a`, `az`, `és`, `de`, `s`, `is`, `nem`, `hogy`,
+  // `ha`). Their space becomes a no-break space in the string itself, so no
+  // JSX-level escaping is needed and the rule survives a copy edit.
+  const nbsp = (text: string) =>
+    text.replace(/\b(az|a|és|de|s|is|nem|hogy|ha|mert)\s/gi, (m) => m.slice(0, -1) + "\u00A0");
+
+  const storyParagraphsHu: React.ReactNode[] = [
+    nbsp(
+      "Utcákat, kapukat és párkányokat rajzolok — olyan helyeket, amelyek mellett naponta elsétálunk, pedig érdemes lett volna megállni. Minden kép kézzel készül, egyik vonal a másik után."
+    ),
+    nbsp(
+      "Mielőtt egy rajz a webshopba kerül, a nyomat egy valódi szoba falán áll — hogy lásd, hogyan viselkedik a faladon."
+    ),
+    <>
+      {nbsp("A nyomatok archív minőségű kenderpapírra készülnek, ")}
+      <span className="nw">A4-es</span>
+      {nbsp(" és ")}
+      <span className="nw">A3-as</span>
+      {nbsp(" méretben. A szállítás világszerte díjmentes.")}
+    </>,
+    <>
+      {nbsp("2020 óta minden nap rajzolok. Ebből nőtt ki ")}
+      <button type="button" onClick={openInstagram} className="story-link story-link-button">
         #yellowskychallenge
       </button>
-      {" "}kihívást, ami azóta is végigkíséri az utamat.{" "}
-      <a
-        href="https://andrasdenes.com"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="font-semibold text-yellow-400 underline decoration-yellow-400/30 underline-offset-2 transition-colors hover:text-yellow-300"
-      >
-        Mesterképzésem
-      </a>{" "}
-      után végre több időm jut az alkotásra — ez az oldal az, ahol a grafikáim a te faladra is eljuthatnak.</>,
+      {nbsp(" — a gyakorlat, amiből ma is minden rajz elindul.")}
+    </>,
   ];
 
-  const storyParagraphsEn = [
-    <>A good sketch starts conversations — it doesn&apos;t disappear inside a generic frame. Each of these pieces is drawn line by line, and shown hanging on a wall in a real room before it ever reaches the shop.</>,
-    "Every print is made on archival hemp paper, fine art quality — A4 or A3, delivered worldwide with free shipping.",
-    <>It all began in 2020 with a challenge at home: I started the{" "}
-      <button
-        type="button"
-        onClick={openInstagram}
-        className="font-semibold text-yellow-400 underline decoration-yellow-400/30 underline-offset-2 transition-colors hover:text-yellow-300 cursor-pointer"
-      >
+  const storyParagraphsEn: React.ReactNode[] = [
+    nbsp(
+      "I draw streets, gateways and cornices — places we walk past every day and should have stopped for. Each piece is drawn by hand, one line after the next."
+    ),
+    nbsp(
+      "Before a print goes on sale, the drawing hangs in a real room first — so you can see how it behaves on your wall."
+    ),
+    nbsp(
+      "The prints are made on archival hemp paper, in A4 and A3, and shipped worldwide free of charge."
+    ),
+    <>
+      {nbsp("I have drawn every day since 2020. That is where ")}
+      <button type="button" onClick={openInstagram} className="story-link story-link-button">
         #yellowskychallenge
       </button>
-      {" "}myself, and that journey hasn&apos;t stopped since.{" "}
-      After my{" "}
-      <a
-        href="https://andrasdenes.com"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="font-semibold text-yellow-400 underline decoration-yellow-400/30 underline-offset-2 transition-colors hover:text-yellow-300"
-      >
-        master&apos;s degree
-      </a>{" "}
-      I finally have time to create again — this site is where my sketches reach beyond my close circle.</>,
+      {nbsp(" came from — and it is still the practice every drawing starts from.")}
+    </>,
   ];
 
   const labels = isHungarian
@@ -248,9 +179,12 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
         subtitle: "Dénes András",
         subtitleLink: "https://andrasdenes.com",
         storyParagraphs: storyParagraphsHu,
+        storyEyebrow: "A rajzoló",
+        storyLede: "Vonalról vonalra, kenderpapírra.",
+        storyCaption: "Dénes András, Budapest",
         heroLine: "Építészeti rajzok, falra tervezve.",
         heroSub: "Minden kép előbb egy igazi szobában látszik — így tudod, hogy a tiéden is működik.",
-        ctaLabel: "minőségi printek vásárlása",
+        ctaLabel: "minőségi nyomatok vásárlása",
         ctaTitle: "Galéria megtekintése",
         footerTagline: "YellowSky • Építészeti grafikák",
         cart: {
@@ -269,6 +203,9 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
         subtitle: "by András Dénes",
         subtitleLink: "https://andrasdenes.com",
         storyParagraphs: storyParagraphsEn,
+        storyEyebrow: "The artist",
+        storyLede: "Line by line, on hemp paper.",
+        storyCaption: "András Dénes, Budapest",
         heroLine: "Architectural sketch prints, made to hang.",
         heroSub: "Every piece is shown in a real room first — so you know it works on yours.",
         ctaLabel: "fine art prints available",
@@ -469,116 +406,91 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
         {/* Hero spacer - leaves room for the background image */}
         <section ref={heroRef} className="hero-spacer" />
 
-        {/* Content section */}
-        <div className="relative px-4 pb-24">
-          <div className="max-w-2xl mx-auto space-y-6">
-            {/* Story Glass Card */}
-            <section id="story" style={{ scrollMarginTop: '24px' }}>
-              <div className="glass-panel !rounded-2xl">
-                {/* Glass overlay - darker tone */}
-                <div data-glass-scroll className="absolute inset-0 rounded-2xl bg-gradient-to-br from-black/20 via-black/15 to-black/10 backdrop-blur-2xl" />
-                {/* Specular highlight */}
-                <div className="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
-                  <div className="absolute inset-0 rounded-2xl border border-white/20" />
-                  <div className="absolute inset-0 rounded-2xl shadow-[inset_1px_1px_3px_rgba(255,255,255,0.2),inset_-1px_-1px_1px_rgba(255,255,255,0.08)]" />
-                </div>
-                {/* Content */}
-                <div ref={storyFadeRef} className="story-fade relative p-6 md:p-8 space-y-5">
-                  {labels.storyParagraphs.map((paragraph, idx) => (
-                    <p
-                      key={`story-${idx}`}
-                      className="text-base leading-relaxed text-white/85 text-left text-shadow-sm"
-                    >
-                      {paragraph}
-                    </p>
-                  ))}
-                </div>
-              </div>
+        {/* Content — an opaque printed page under the photograph.
+
+            The story used to be a frosted pane floating over the hero: a
+            translucent panel over a photograph of a framed print has nothing
+            clean behind it to blur, so it read as a grey scrim and washed out
+            its own text. It is a page now — full-bleed ink, one column, a
+            portrait plate the copy wraps around, hairlines instead of glass.
+            `backdrop-filter` survives only in the two header buttons, which
+            sit over real photography. */}
+        <div className="page-ground">
+          <div className="page-column">
+            <section id="story" className="story" style={{ scrollMarginTop: '24px' }}>
+              <p className="story-eyebrow">
+                <span className="story-eyebrow-rule" aria-hidden="true" />
+                {labels.storyEyebrow}
+              </p>
+
+              <h2 className="story-lede">{labels.storyLede}</h2>
+
+              <figure className="story-portrait">
+                <Image
+                  src="/andras-portrait.webp"
+                  alt={isHungarian ? "Dénes András portréja" : "Portrait of András Dénes"}
+                  width={1080}
+                  height={1350}
+                  sizes="(max-width: 640px) 42vw, 200px"
+                  className="story-portrait-img"
+                  draggable={false}
+                />
+                <figcaption>{labels.storyCaption}</figcaption>
+              </figure>
+
+              {labels.storyParagraphs.map((paragraph, idx) => (
+                <p key={`story-${idx}`} className="story-p">
+                  {paragraph}
+                </p>
+              ))}
+
             </section>
 
-            {/* CTA Glass Card */}
-            <section>
-              <Link
-                href="/webshop"
-                className="block w-full"
-              >
-                <div className={`glass-panel !rounded-2xl group ${heroLoaded ? 'opacity-100' : 'opacity-0'}`} style={{ transition: 'opacity 600ms ease-out' }}>
-                  {/* Glass overlay - darker tone */}
-                  <div data-glass-scroll className="absolute inset-0 rounded-2xl bg-gradient-to-br from-black/25 via-black/18 to-black/12 backdrop-blur-xl" />
-                  {/* Specular highlight */}
-                  <div className="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
-                    <div className="absolute inset-0 rounded-2xl border border-white/20" />
-                    <div className="absolute inset-0 rounded-2xl shadow-[inset_1px_1px_2px_rgba(255,255,255,0.25),inset_-1px_-1px_1px_rgba(255,255,255,0.08)]" />
-                  </div>
-                  {/* Content */}
-                  <div className="relative flex items-center gap-4 p-5 transition-transform duration-500 ease-out group-hover:scale-[1.02]">
-                    <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white text-neutral-900 transition-all duration-500 ease-out group-hover:bg-yellow-400 shadow-lg border border-white/20">
-                      <IconShoppingBag className="size-6" />
-                    </div>
-                    <div>
-                      <h3 className="font-display text-xl font-semibold text-white text-shadow-sm">
-                        {labels.ctaTitle}
-                      </h3>
-                      <p className="mt-1 text-xs font-medium tracking-widest text-white/70">
-                        {labels.ctaLabel}
-                      </p>
-                    </div>
-                  </div>
-                </div>
+            {/* CTA — a ruled row between two hairlines, not a card */}
+            <section className="story-cta">
+              <Link href="/webshop" className="story-cta-link">
+                <span className="story-cta-text">
+                  <span className="story-cta-title">{labels.ctaTitle}</span>
+                  <span className="story-cta-label">{labels.ctaLabel}</span>
+                </span>
+                <span className="story-cta-arrow" aria-hidden="true">→</span>
               </Link>
             </section>
 
-            {/* Footer Glass Card */}
-            <footer>
-              <div className={`glass-panel !rounded-2xl ${heroLoaded ? 'opacity-100' : 'opacity-0'}`} style={{ transition: 'opacity 600ms ease-out' }}>
-                {/* Glass overlay - darker tone */}
-                <div data-glass-scroll className="absolute inset-0 rounded-2xl bg-gradient-to-br from-black/18 via-black/12 to-black/8 backdrop-blur-xl" />
-                {/* Specular highlight */}
-                <div className="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
-                  <div className="absolute inset-0 rounded-2xl border border-white/15" />
-                  <div className="absolute inset-0 rounded-2xl shadow-[inset_1px_1px_2px_rgba(255,255,255,0.2)]" />
-                </div>
-                {/* Content */}
-                <div className="relative py-8 px-6 text-center">
-                  {/* Trust signals */}
-                  <div className="mb-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-white">
-                    <span className="flex items-center gap-1.5">
-                      <svg className="size-4 text-yellow-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                      </svg>
-                      {language === "hu" ? "Ingyenes szállítás" : "Free shipping"}
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <svg className="size-4 text-yellow-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                      {language === "hu" ? "7-14 nap" : "7-14 days"}
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <svg className="size-4 text-yellow-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                      </svg>
-                      {language === "hu" ? "Biztonságos fizetés" : "Secure checkout"}
-                    </span>
-                  </div>
-                  <div className="mb-6 flex justify-center">
-                    <BrandMark size={28} className="text-white/80" />
-                  </div>
-                  <p className="mb-1 text-xs font-medium tracking-widest text-white uppercase">
+            {/* Footer */}
+            <footer className="story-footer">
+              <div className="story-footer-trust">
+                <span>
+                  <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                  {language === "hu" ? "Ingyenes szállítás" : "Free shipping"}
+                </span>
+                <span>
+                  <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  {language === "hu" ? "7–14 nap" : "7–14 days"}
+                </span>
+                <span>
+                  <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                  {language === "hu" ? "Biztonságos fizetés" : "Secure checkout"}
+                </span>
+              </div>
+
+              <div className="story-footer-base">
+                <div className="story-footer-id">
+                  <BrandMark size={22} className="shrink-0" />
+                  <span className="story-footer-name">
                     © {currentYear} {language === "hu" ? "Dénes András" : "András Dénes"}
-                  </p>
-                  <p className="mb-3 text-[10px] text-white/50">
-                    {labels.footerTagline}
-                  </p>
-                  <div className="flex justify-center gap-4 text-[10px] text-white/50">
-                    <Link href="/privacy" className="hover:text-white transition-colors">
-                      {language === "hu" ? "Adatvédelem" : "Privacy"}
-                    </Link>
-                    <span>•</span>
-                    <Link href="/terms" className="hover:text-white transition-colors">
-                      {language === "hu" ? "ÁSZF" : "Terms"}
-                    </Link>
-                  </div>
+                  </span>
+                  <span className="story-footer-tag">{labels.footerTagline}</span>
+                </div>
+                <div className="story-footer-legal">
+                  <Link href="/privacy">{language === "hu" ? "Adatvédelem" : "Privacy"}</Link>
+                  <Link href="/terms">{language === "hu" ? "ÁSZF" : "Terms"}</Link>
                 </div>
               </div>
             </footer>
@@ -633,6 +545,302 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
           transition: transform 0.3s ease, box-shadow 0.3s ease;
         }
 
+        /* ---- The printed page under the photograph --------------------
+           Everything below the hero is one opaque surface. No
+           backdrop-filter, no cards: full-bleed ink, a 68ch column,
+           hairlines, and the yellow kept for the rule, the links and the
+           one arrow. The bright edge at the top is deliberate: the photo
+           ends, the page begins. */
+
+        .page-ground {
+          position: relative;
+          background: #100f0e;
+          border-top: 1px solid rgba(255, 203, 42, 0.55);
+          padding: 0 1.5rem 6rem;
+        }
+
+        .page-column {
+          max-width: 740px;
+          margin: 0 auto;
+        }
+
+        .story {
+          padding: clamp(2.75rem, 7vw, 4.5rem) 0 0;
+        }
+
+        .story-eyebrow {
+          display: flex;
+          align-items: center;
+          gap: 0.75rem;
+          font-size: 0.6875rem;
+          font-weight: 500;
+          letter-spacing: 0.22em;
+          text-transform: uppercase;
+          color: #ffcb2a;
+        }
+
+        .story-eyebrow-rule {
+          width: 2rem;
+          height: 1px;
+          background: currentColor;
+          opacity: 0.55;
+        }
+
+        .story-lede {
+          margin: 1rem 0 clamp(1.5rem, 4vw, 2rem);
+          font-family: var(--font-outfit), var(--font-inter), sans-serif;
+          font-size: clamp(1.65rem, 4.4vw, 2.25rem);
+          font-weight: 600;
+          line-height: 1.14;
+          letter-spacing: -0.02em;
+          color: #ffffff;
+          text-wrap: balance;
+        }
+
+        /* The portrait plate. Floating it is the whole point: the copy
+           runs down its right side and closes under it, so the picture and
+           the statement share one block instead of stacking as two
+           components. 248px is ~1/3 of the column — wide enough to read a
+           face, narrow enough to leave a 50ch measure beside it. */
+        .story-portrait {
+          float: left;
+          width: 200px;
+          margin: 0.5rem 1.75rem 1.25rem 0;
+          shape-outside: inset(0 round 2px);
+        }
+
+        .story-portrait-img {
+          display: block;
+          width: 100%;
+          height: auto;
+          border-radius: 2px;
+          /* an outline, not a border: the hairline sits outside the image
+             box and cannot change the plate's height */
+          outline: 1px solid rgba(255, 255, 255, 0.16);
+        }
+
+        .story-portrait figcaption {
+          margin-top: 0.6rem;
+          font-size: 0.6875rem;
+          line-height: 1.5;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: rgba(255, 255, 255, 0.52);
+        }
+
+        .story-p {
+          font-size: 1.125rem;
+          line-height: 1.8;
+          color: rgba(255, 255, 255, 0.87);
+          text-wrap: pretty;
+        }
+
+        /* keeps A4-es / A3-as from breaking after their own hyphen */
+        .nw {
+          white-space: nowrap;
+        }
+
+        .story-p + .story-p {
+          margin-top: 1.5em;
+        }
+
+        .story-p a,
+        .story-link {
+          color: #ffcb2a;
+          text-decoration: underline;
+          text-decoration-color: rgba(255, 203, 42, 0.4);
+          text-decoration-thickness: 1px;
+          text-underline-offset: 3px;
+          transition: color 0.2s ease, text-decoration-color 0.2s ease;
+        }
+
+        .story-p a:hover,
+        .story-link:hover {
+          color: #ffe07a;
+          text-decoration-color: currentColor;
+        }
+
+        /* an inline <button> that has to sit inside the sentence like a
+           link: inherit every typographic property, drop every control
+           affordance except the cursor */
+        .story-link-button {
+          font: inherit;
+          letter-spacing: inherit;
+          background: none;
+          border: 0;
+          padding: 0;
+          margin: 0;
+          cursor: pointer;
+          text-align: inherit;
+        }
+
+        .story-cta {
+          margin-top: clamp(2.5rem, 6vw, 3.5rem);
+          border-top: 1px solid rgba(255, 255, 255, 0.14);
+          border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+        }
+
+        .story-cta-link {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 1.5rem;
+          padding: 1.4rem 0.5rem;
+          text-decoration: none;
+          transition: background-color 0.25s ease;
+        }
+
+        .story-cta-text {
+          display: flex;
+          flex-direction: column;
+          gap: 0.35rem;
+        }
+
+        .story-cta-title {
+          font-family: var(--font-outfit), var(--font-inter), sans-serif;
+          font-size: clamp(1.25rem, 3vw, 1.4rem);
+          font-weight: 600;
+          letter-spacing: -0.01em;
+          color: #ffffff;
+          transition: color 0.2s ease;
+        }
+
+        .story-cta-label {
+          font-size: 0.6875rem;
+          font-weight: 500;
+          letter-spacing: 0.16em;
+          text-transform: uppercase;
+          color: rgba(255, 255, 255, 0.55);
+        }
+
+        .story-cta-arrow {
+          font-size: 1.5rem;
+          line-height: 1;
+          color: #ffcb2a;
+          transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .story-cta-link:hover {
+          background-color: rgba(255, 255, 255, 0.03);
+        }
+
+        .story-cta-link:hover .story-cta-arrow,
+        .story-cta-link:focus-visible .story-cta-arrow {
+          transform: translateX(6px);
+        }
+
+        .story-cta-link:hover .story-cta-title,
+        .story-cta-link:focus-visible .story-cta-title {
+          color: #ffcb2a;
+        }
+
+        .story-footer {
+          margin-top: clamp(3rem, 7vw, 4.5rem);
+          padding-top: 2rem;
+          border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .story-footer-trust {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.7rem 1.75rem;
+          font-size: 0.75rem;
+          color: rgba(255, 255, 255, 0.68);
+        }
+
+        .story-footer-trust span {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.45rem;
+        }
+
+        .story-footer-trust svg {
+          color: #ffcb2a;
+        }
+
+        .story-footer-base {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 1rem 1.5rem;
+          margin-top: 2.25rem;
+        }
+
+        .story-footer-id {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 0.65rem;
+        }
+
+        .story-footer-name {
+          font-size: 0.6875rem;
+          font-weight: 600;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+          color: #ffffff;
+        }
+
+        .story-footer-tag {
+          font-size: 0.6875rem;
+          letter-spacing: 0.06em;
+          color: rgba(255, 255, 255, 0.5);
+        }
+
+        .story-footer-legal {
+          display: flex;
+          gap: 1.25rem;
+          font-size: 0.6875rem;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: rgba(255, 255, 255, 0.5);
+        }
+
+        /* 11px uppercase links are 15px tall on their own — a WCAG 2.2 target
+           has to be 24px, so the padding is the hit area, not decoration */
+        .story-footer-legal a {
+          display: inline-block;
+          padding: 5px 2px;
+          transition: color 0.2s ease;
+        }
+
+        .story-footer-legal a:hover {
+          color: #ffffff;
+        }
+
+        @media (max-width: 640px) {
+          .page-ground {
+            padding: 0 1.25rem 4.5rem;
+          }
+          .story-portrait {
+            float: none;
+            width: 58%;
+            max-width: 230px;
+            margin: 0 0 1.5rem;
+          }
+          .story-portrait figcaption {
+            font-size: 0.625rem;
+            letter-spacing: 0.06em;
+          }
+          .story-p {
+            font-size: 1rem;
+            line-height: 1.7;
+          }
+          .story-footer-base {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 1.25rem;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .story-cta-arrow,
+          .story-cta-title {
+            transition: none;
+          }
+        }
+
         /* Hero layer + spacer: constant lvh, never dvh.
 
            iOS Safari updates dvh while its toolbars collapse/expand during a
@@ -665,27 +873,6 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
 
         .hero-bg-wrap {
           overflow: hidden;
-        }
-
-        /* Story copy fade-in (fold-peek fix). Hidden at rest on phones only:
-           the card starts one hero-height down, but while the iOS toolbars
-           are visible the visual viewport is shorter than the lvh spacer, so
-           the top of the card is still in view — its first lines are hidden
-           until the reader scrolls. The scroll handler in home-page-client
-           writes opacity straight onto this element.
-           Deliberately text-only (no backdrop-filter inside it): fading an
-           element that owns backdrop-filter makes Safari re-blur the glass
-           on every frame — that was the flicker. Desktop is untouched: the
-           card never overlaps the fold there, so it has no rule at all. */
-        @media (max-width: 767px) {
-          .story-fade {
-            opacity: 0;
-          }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .story-fade {
-            opacity: 1 !important;
-          }
         }
 
         /* Tall phones: the 1.3 zoom that hid the sideboard band left too
