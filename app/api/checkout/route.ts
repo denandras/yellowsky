@@ -38,8 +38,9 @@ export async function POST(request: NextRequest) {
       line_items: lineItems,
       success_url: `${process.env.NEXT_PUBLIC_SITE_URL || "https://yellowsky.cc"}/webshop?success=1`,
       cancel_url: `${process.env.NEXT_PUBLIC_SITE_URL || "https://yellowsky.cc"}/webshop?canceled=1`,
+      // Owner decision 2026-12-13: the shop ships to Hungary only.
       shipping_address_collection: {
-        allowed_countries: ["HU", "AT", "BE", "BG", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "GB", "US", "CA"],
+        allowed_countries: ["HU"],
       },
       allow_promotion_codes: true,
       // Ownership marker: the same Stripe account also runs the recording site and

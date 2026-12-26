@@ -17,6 +17,7 @@ type CartDrawerProps = {
     checkout: string;
     total: string;
     loading: string;
+    shippingNote?: string;
   };
   loading: boolean;
 };
@@ -189,6 +190,9 @@ export default function CartDrawer({
                     {formatPrice(getTotal(), items[0]?.currency || "EUR")}
                   </span>
                 </div>
+                {labels.shippingNote && (
+                  <p className="mb-2 text-xs text-white/50">{labels.shippingNote}</p>
+                )}
                 <div className="flex gap-3">
                   <button
                     type="button"

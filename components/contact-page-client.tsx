@@ -133,7 +133,13 @@ export default function ContactPageClient({ initialLanguage }: ContactPageClient
         isOpen={cartOpen}
         onClose={() => setCartOpen(false)}
         onCheckout={handleCheckout}
-        labels={labels.cart}
+        labels={{
+          ...labels.cart,
+          shippingNote:
+            language === "hu"
+              ? "A szállítás jelenleg csak Magyarország területére érhető el."
+              : "Shipping is currently available only within Hungary.",
+        }}
         loading={checkoutLoading}
       />
       <div className="flex min-h-screen flex-col bg-background-light text-text-dark">

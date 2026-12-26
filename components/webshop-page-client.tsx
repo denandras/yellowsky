@@ -136,7 +136,7 @@ export default function WebshopPageClient({ items, hasConfig, initialLanguage }:
         title: "Webshop",
         subtitle: "Műalkotások nyomatai",
         description: hasConfig && items.length > 0
-          ? "Vásárolj fine art minőségű nyomatokat — ingyenes szállítással világszerte."
+          ? "Vásárolj fine art minőségű nyomatokat — ingyenes szállítással Magyarországon."
           : hasConfig
             ? "Hamarosan műalkotások."
             : "A galéria konfigurációja nem elérhető.",
@@ -170,7 +170,7 @@ export default function WebshopPageClient({ items, hasConfig, initialLanguage }:
         title: "Webshop",
         subtitle: "Prints of Artworks",
         description: hasConfig && items.length > 0
-          ? "Browse and purchase fine art quality prints — free worldwide shipping."
+          ? "Browse and purchase fine art quality prints — free shipping in Hungary."
           : hasConfig
             ? "Artwork coming soon."
             : "Gallery configuration not available.",
@@ -229,7 +229,13 @@ export default function WebshopPageClient({ items, hasConfig, initialLanguage }:
         isOpen={cartOpen}
         onClose={() => setCartOpen(false)}
         onCheckout={handleCheckout}
-        labels={labels.cart}
+        labels={{
+          ...labels.cart,
+          shippingNote:
+            language === "hu"
+              ? "A szállítás jelenleg csak Magyarország területére érhető el."
+              : "Shipping is currently available only within Hungary.",
+        }}
         loading={checkoutLoading}
       />
 

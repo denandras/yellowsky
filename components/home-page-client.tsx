@@ -197,7 +197,7 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
 
   const storyParagraphsHu = [
     <>Egy jó kép beszélgetést indít - nem csupán szép. Ezek a rajzok vonalról vonalra készültek, és kiszállításuk előtt meglesheted, hogyan festenek majd faladon.</>,
-    "A printek kenderpapírra, fine art minőségben készülnek, A4-es vagy A3-as méretben, világszerte díjmentesen kiszállítva.",
+    "A printek kenderpapírra, fine art minőségben készülnek, A4-es vagy A3-as méretben, Magyarországon díjmentesen kiszállítva.",
     <>A rajzolás 2020-ban, egy otthoni kihívással kezdődött: elindítottam a{" "}
       <button
         type="button"
@@ -220,7 +220,7 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
 
   const storyParagraphsEn = [
     <>A good sketch starts conversations — it doesn&apos;t disappear inside a generic frame. Each of these pieces is drawn line by line, and shown hanging on a wall in a real room before it ever reaches the shop.</>,
-    "Every print is made on archival hemp paper, fine art quality — A4 or A3, delivered worldwide with free shipping.",
+    "Every print is made on archival hemp paper, fine art quality — A4 or A3, delivered free of charge within Hungary.",
     <>It all began in 2020 with a challenge at home: I started the{" "}
       <button
         type="button"
@@ -322,7 +322,13 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
         isOpen={cartOpen}
         onClose={() => setCartOpen(false)}
         onCheckout={handleCheckout}
-        labels={labels.cart}
+        labels={{
+          ...labels.cart,
+          shippingNote:
+            language === "hu"
+              ? "A szállítás jelenleg csak Magyarország területére érhető el."
+              : "Shipping is currently available only within Hungary.",
+        }}
         loading={checkoutLoading}
       />
 

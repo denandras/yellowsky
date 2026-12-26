@@ -248,7 +248,13 @@ export default function ArtworkPageClient({ artwork, initialLanguage }: ArtworkP
         isOpen={cartOpen}
         onClose={() => setCartOpen(false)}
         onCheckout={handleCheckout}
-        labels={labels.cart}
+        labels={{
+          ...labels.cart,
+          shippingNote:
+            language === "hu"
+              ? "A szállítás jelenleg csak Magyarország területére érhető el."
+              : "Shipping is currently available only within Hungary.",
+        }}
         loading={checkoutLoading}
       />
 
