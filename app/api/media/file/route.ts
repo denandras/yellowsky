@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { S3Client } from "@aws-sdk/client-s3";
-import { getS4Config, getS4ArtPrefix } from "@/lib/s4-config";
+import { getS4Config, getS4ArtPrefix, getMediaTokenSecret } from "@/lib/s4-config";
 import { verifyMediaAccessToken } from "@/lib/media-access-token";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Missing token" }, { status: 400 });
   }
 
-  const secret = process.env.MEDIA_TOKEN_SECRET ?? process.env.S4_SECRET_ACCESS_KEY;
+  // Same trimmed helper the shop signs with — raw env values may carry a
+  // trailing newline/whitespace (copied from a file), which would make every
+  // freshly minted token fail HMAC verification.
+  const secret = getMediaTokenSecret();
   if (!secret) {
     return NextResponse.json({ error: "No signing secret" }, { status: 500 });
   }
