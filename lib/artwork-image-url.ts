@@ -1,5 +1,5 @@
 import { createMediaAccessToken, nextMediaTokenExpiry } from "./media-access-token";
-import { getS4ArtPrefix } from "./s4-config";
+import { getMediaTokenSecret, getS4ArtPrefix } from "./s4-config";
 import { SITE_URL } from "./config";
 
 /**
@@ -13,7 +13,8 @@ import { SITE_URL } from "./config";
  */
 export function artworkImageUrl(filename: string | null | undefined): string | null {
   const prefix = getS4ArtPrefix();
-  const secret = process.env.MEDIA_TOKEN_SECRET ?? process.env.S4_SECRET_ACCESS_KEY;
+  // Same trimmed helper the shop signs with — never read the raw env here.
+  const secret = getMediaTokenSecret();
   if (!prefix || !secret || !filename) return null;
 
   const base = filename.replace(/\.[^.]+$/, "");
