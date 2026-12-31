@@ -53,6 +53,7 @@ function CartThumb({ src, alt }: { src: string; alt: string }) {
       src={src}
       alt={alt}
       fill
+      unoptimized
       sizes="80px"
       className="object-cover"
       onError={() => setFailed(true)}

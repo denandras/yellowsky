@@ -91,7 +91,9 @@ export default async function WebshopPage() {
           productData={{
             name: firstProduct.productName || firstProduct.title,
             description: `Fine art print on hemp paper — "${firstProduct.productName || firstProduct.title}" by András Dénes. Museum-quality art print available in A4 and A3 sizes.`,
-            image: `${SITE_URL}${firstProduct.viewUrl}`,
+            image: /^https?:\/\//.test(firstProduct.viewUrl)
+              ? firstProduct.viewUrl
+              : `${SITE_URL}${firstProduct.viewUrl}`,
             priceA4: firstProduct.prices?.find(p => p.nickname === "A4")?.unitAmount,
             priceA3: firstProduct.prices?.find(p => p.nickname === "A3")?.unitAmount,
             currency: firstProduct.prices?.[0]?.currency,

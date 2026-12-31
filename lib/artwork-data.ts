@@ -3,6 +3,7 @@ import { cache as reactCache } from "react";
 import { unstable_cache } from "next/cache";
 import { getS4Config, getS4ArtPrefix, getMediaTokenSecret } from "./s4-config";
 import { createMediaAccessToken, nextMediaTokenExpiry } from "./media-access-token";
+import { presignMediaKey, mediaVariantsPrefix, isR2 } from "./media-public-url";
 import { fetchStripeProducts, mapArtworksToProducts } from "./stripe-products";
 import { normalizeAccents } from "./slug";
 
@@ -172,8 +173,18 @@ async function fetchArtworks(): Promise<Artwork[]> {
       tokenSecret,
     );
 
+    // Direct-from-R2 variants when the bucket is R2: the browser fetches the
+    // WebP straight from the bucket's S3 endpoint (no Vercel bytes). The
+    // signed /api/media/file route stays as the fallback (tb1 dev, OG/share).
+    const stem = filename.replace(/\.[^.]+$/, "");
+    const variantsPrefix = mediaVariantsPrefix(getS4ArtPrefix() ?? "");
+    const viewVariant = isR2() ? await presignMediaKey(`${variantsPrefix}${stem}.webp`) : null;
+    const heroVariant = isR2() ? await presignMediaKey(`${variantsPrefix}${stem}-room.webp`) : null;
+
     let heroUrl: string | undefined;
-    if (files.jpg) {
+    if (heroVariant) {
+      heroUrl = heroVariant;
+    } else if (files.jpg) {
       const heroToken = createMediaAccessToken(
         { key: files.jpg, name: files.jpg.split("/").pop() ?? "", exp: nextMediaTokenExpiry() },
         tokenSecret,
@@ -185,7 +196,7 @@ async function fetchArtworks(): Promise<Artwork[]> {
       slug,
       title,
       filename,
-      viewUrl: `/api/media/file?token=${encodeURIComponent(accessToken)}`,
+      viewUrl: viewVariant ?? `/api/media/file?token=${encodeURIComponent(accessToken)}`,
       heroUrl,
       alt,
       hasProduct,

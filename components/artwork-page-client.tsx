@@ -283,6 +283,7 @@ export default function ArtworkPageClient({ artwork, initialLanguage }: ArtworkP
             src={heroUrl}
             alt={artwork.alt}
             fill
+            unoptimized
             className={`object-cover object-[center_75%] md:object-[center_60%] ${heroLoaded ? 'opacity-100' : 'opacity-0'} transition-opacity duration-200 ease-out`}
             priority
             sizes="100vw"
