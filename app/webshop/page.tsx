@@ -12,6 +12,7 @@ type MediaItem = {
   title: string;
   alt: string;
   viewUrl: string;
+  shareUrl?: string;
   productId?: string;
   productName?: string;
   prices?: Array<{ id: string; nickname?: string; unitAmount?: number; currency: string }>;
@@ -66,6 +67,7 @@ export default async function WebshopPage() {
     title: art.productName ?? art.title,
     alt: art.alt,
     viewUrl: art.viewUrl,
+    ...(art.shareUrl ? { shareUrl: art.shareUrl } : {}),
     hasProduct: art.hasProduct,
     ...(art.hasProduct && art.productId && art.prices
       ? {
@@ -91,9 +93,10 @@ export default async function WebshopPage() {
           productData={{
             name: firstProduct.productName || firstProduct.title,
             description: `Fine art print on hemp paper — "${firstProduct.productName || firstProduct.title}" by András Dénes. Museum-quality art print available in A4 and A3 sizes.`,
-            image: /^https?:\/\//.test(firstProduct.viewUrl)
-              ? firstProduct.viewUrl
-              : `${SITE_URL}${firstProduct.viewUrl}`,
+            image: (() => {
+              const candidate = firstProduct.shareUrl ?? firstProduct.viewUrl;
+              return /^https?:\/\//.test(candidate) ? candidate : `${SITE_URL}${candidate}`;
+            })(),
             priceA4: firstProduct.prices?.find(p => p.nickname === "A4")?.unitAmount,
             priceA3: firstProduct.prices?.find(p => p.nickname === "A3")?.unitAmount,
             currency: firstProduct.prices?.[0]?.currency,

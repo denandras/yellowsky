@@ -12,6 +12,9 @@ export type Artwork = {
   title: string;
   filename: string;
   viewUrl: string;
+  /** Original artwork file (PNG) for share/OG previews — WebP is not a safe
+   *  og:image for every crawler. Absolute presigned R2 URL when on R2. */
+  shareUrl?: string;
   heroUrl?: string; // JPG preview if exists
   alt: string;
   productId?: string;
@@ -179,6 +182,7 @@ async function fetchArtworks(): Promise<Artwork[]> {
     const stem = filename.replace(/\.[^.]+$/, "");
     const variantsPrefix = mediaVariantsPrefix(getS4ArtPrefix() ?? "");
     const viewVariant = isR2() ? await presignMediaKey(`${variantsPrefix}${stem}.webp`) : null;
+    const shareOriginal = isR2() ? await presignMediaKey(files.artwork) : null;
     const heroVariant = isR2() ? await presignMediaKey(`${variantsPrefix}${stem}-room.webp`) : null;
 
     let heroUrl: string | undefined;
@@ -197,6 +201,7 @@ async function fetchArtworks(): Promise<Artwork[]> {
       title,
       filename,
       viewUrl: viewVariant ?? `/api/media/file?token=${encodeURIComponent(accessToken)}`,
+      ...(shareOriginal ? { shareUrl: shareOriginal } : {}),
       heroUrl,
       alt,
       hasProduct,

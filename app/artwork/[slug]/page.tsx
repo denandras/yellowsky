@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   // Social share image is always the artwork's main view (viewUrl), never the
   // JPG preview (heroUrl): the preview is a stand-in for scrolling, not the work.
-  const shareImage = artwork.viewUrl;
+  const shareImage = artwork.shareUrl ?? artwork.viewUrl;
 
   return {
     title: artwork.title,
