@@ -94,21 +94,6 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
 
   const isHungarian = language === "hu";
 
-  const openInstagram = () => {
-    const deepLink = 'instagram://user?username=yellowsky.sketches';
-    const webLink = 'https://instagram.com/yellowsky.sketches';
-    
-    // Try Instagram app deep link first, fall back to web
-    const start = Date.now();
-    window.location.href = deepLink;
-    
-    setTimeout(() => {
-      if (Date.now() - start < 2000) {
-        window.open(webLink, '_blank', 'noopener,noreferrer');
-      }
-    }, 1500);
-  };
-
   // Hungarian one-letter words and the common short conjunctions must not
   // end a line (hu-copy: `a`, `az`, `és`, `de`, `s`, `is`, `nem`, `hogy`,
   // `ha`). Their space becomes a no-break space in the string itself, so no
@@ -118,44 +103,30 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
 
   const storyParagraphsHu: React.ReactNode[] = [
     nbsp(
-      "Utcákat, kapukat és párkányokat rajzolok — olyan helyeket, amelyek mellett naponta elsétálunk, pedig érdemes lett volna megállni. Minden kép kézzel készül, egyik vonal a másik után."
+      "Utcákat, városokat rajzolok — olyan helyeket, amelyek mellett naponta elsétálunk, pedig érdemes lett volna megállni. Minden kép kézzel készül, egyik vonal a másik\u00A0után."
     ),
     nbsp(
-      "Mielőtt egy rajz a webshopba kerül, a nyomat egy valódi szoba falán áll — hogy lásd, hogyan viselkedik a faladon."
+      "Mielőtt egy rajz a webshopba kerül, digitalizálom, letisztázom, a nyomat pedig egy szoba falán is megtekinthető — hogy lásd, hogyan mutatna a te\u00A0otthonodban."
     ),
     <>
       {nbsp("A nyomatok archív minőségű kenderpapírra készülnek, ")}
       <span className="nw">A4-es</span>
       {nbsp(" és ")}
       <span className="nw">A3-as</span>
-      {nbsp(" méretben. A szállítás Magyarországon díjmentes.")}
-    </>,
-    <>
-      {nbsp("2020 óta minden nap rajzolok. Ebből nőtt ki ")}
-      <button type="button" onClick={openInstagram} className="story-link story-link-button">
-        #yellowskychallenge
-      </button>
-      {nbsp(" — a gyakorlat, amiből ma is minden rajz elindul.")}
+      {nbsp(" méretben. A szállítás Magyarországon\u00A0díjmentes.")}
     </>,
   ];
 
   const storyParagraphsEn: React.ReactNode[] = [
     nbsp(
-      "I draw streets, gateways and cornices — places we walk past every day and should have stopped for. Each piece is drawn by hand, one line after the next."
+      "I draw streets and towns — places we walk past every day and should have stopped for. Each piece is drawn by hand, one line after the\u00A0next."
     ),
     nbsp(
-      "Before a print goes on sale, the drawing hangs in a real room first — so you can see how it behaves on your wall."
+      "Before a drawing goes into the shop, I digitise it and clean up the linework, and the print can be seen on a room wall — so you can see how it would look in your own\u00A0home."
     ),
     nbsp(
-      "The prints are made on archival hemp paper, in A4 and A3, and shipped free of charge within Hungary."
+      "The prints are made on archival hemp paper, in A4 and A3. Shipping within Hungary is\u00A0free."
     ),
-    <>
-      {nbsp("I have drawn every day since 2020. That is where ")}
-      <button type="button" onClick={openInstagram} className="story-link story-link-button">
-        #yellowskychallenge
-      </button>
-      {nbsp(" came from — and it is still the practice every drawing starts from.")}
-    </>,
   ];
 
   const labels = isHungarian
