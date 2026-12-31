@@ -413,7 +413,11 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
                   <span className="story-cta-title">{labels.ctaTitle}</span>
                   <span className="story-cta-label">{labels.ctaLabel}</span>
                 </span>
-                <span className="story-cta-arrow" aria-hidden="true">→</span>
+                <span className="story-cta-arrow" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2.3">
+                    <path d="M4 12h15M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
               </Link>
             </section>
 
@@ -637,62 +641,68 @@ export default function HomePageClient({ initialLanguage }: HomePageClientProps)
 
         .story-cta {
           margin-top: clamp(2.5rem, 6vw, 3.5rem);
-          border-top: 1px solid rgba(255, 255, 255, 0.14);
-          border-bottom: 1px solid rgba(255, 255, 255, 0.14);
         }
 
+        /* One action, one filled surface. The hairline row read as another
+           paragraph rule, not as something to press; the brand yellow is the
+           only block of colour on the page, so the gallery link becomes the
+           single thing the eye can land on below the copy. Ink on yellow
+           measures 13:1, the strongest pair on the page. */
         .story-cta-link {
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 1.5rem;
-          padding: 1.4rem 0.5rem;
+          padding: 0.95rem 1.35rem;
+          background: #ffcb2a;
+          border-radius: 2px;
           text-decoration: none;
-          transition: background-color 0.25s ease;
+          transition: background-color 0.2s ease;
         }
 
         .story-cta-text {
           display: flex;
           flex-direction: column;
-          gap: 0.35rem;
+          gap: 0.22rem;
         }
 
         .story-cta-title {
           font-family: var(--font-outfit), var(--font-inter), sans-serif;
-          font-size: clamp(1.25rem, 3vw, 1.4rem);
+          font-size: clamp(1.15rem, 2.6vw, 1.3rem);
           font-weight: 600;
           letter-spacing: -0.01em;
-          color: #ffffff;
-          transition: color 0.2s ease;
+          color: #14110a;
         }
 
         .story-cta-label {
           font-size: 0.6875rem;
-          font-weight: 500;
+          font-weight: 600;
           letter-spacing: 0.16em;
           text-transform: uppercase;
-          color: rgba(255, 255, 255, 0.55);
+          color: rgba(20, 17, 10, 0.72);
         }
 
         .story-cta-arrow {
-          font-size: 1.5rem;
-          line-height: 1;
-          color: #ffcb2a;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex: none;
+          color: #14110a;
           transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .story-cta-link:hover {
-          background-color: rgba(255, 255, 255, 0.03);
+          background-color: #ffd75c;
+        }
+
+        .story-cta-link:focus-visible {
+          outline: 2px solid #ffffff;
+          outline-offset: 3px;
         }
 
         .story-cta-link:hover .story-cta-arrow,
         .story-cta-link:focus-visible .story-cta-arrow {
           transform: translateX(6px);
-        }
-
-        .story-cta-link:hover .story-cta-title,
-        .story-cta-link:focus-visible .story-cta-title {
-          color: #ffcb2a;
         }
 
         .story-footer {
