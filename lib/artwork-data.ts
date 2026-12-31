@@ -12,6 +12,8 @@ export type Artwork = {
   title: string;
   filename: string;
   viewUrl: string;
+  /** 480w/800w thumbnails of the artwork, for the gallery card srcset */
+  viewSrcSet?: string;
   /** Original artwork file (PNG) for share/OG previews — WebP is not a safe
    *  og:image for every crawler. Absolute presigned R2 URL when on R2. */
   shareUrl?: string;
@@ -181,7 +183,11 @@ async function fetchArtworks(): Promise<Artwork[]> {
     // signed /api/media/file route stays as the fallback (tb1 dev, OG/share).
     const stem = filename.replace(/\.[^.]+$/, "");
     const variantsPrefix = mediaVariantsPrefix(getS4ArtPrefix() ?? "");
-    const viewVariant = isR2() ? await presignMediaKey(`${variantsPrefix}${stem}.webp`) : null;
+    const v480 = isR2() ? await presignMediaKey(`${variantsPrefix}${stem}-480.webp`) : null;
+    const v800 = isR2() ? await presignMediaKey(`${variantsPrefix}${stem}-800.webp`) : null;
+    const viewVariant =
+      v480 ?? (isR2() ? await presignMediaKey(`${variantsPrefix}${stem}.webp`) : null);
+    const viewSrcSet = v480 && v800 ? `${v480} 480w, ${v800} 800w` : undefined;
     const shareOriginal = isR2() ? await presignMediaKey(files.artwork) : null;
     const heroVariant = isR2() ? await presignMediaKey(`${variantsPrefix}${stem}-room.webp`) : null;
 
@@ -201,6 +207,7 @@ async function fetchArtworks(): Promise<Artwork[]> {
       title,
       filename,
       viewUrl: viewVariant ?? `/api/media/file?token=${encodeURIComponent(accessToken)}`,
+      ...(viewSrcSet ? { viewSrcSet } : {}),
       ...(shareOriginal ? { shareUrl: shareOriginal } : {}),
       heroUrl,
       alt,

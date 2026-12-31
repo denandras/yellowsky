@@ -12,6 +12,7 @@ type MediaItem = {
   title: string;
   alt: string;
   viewUrl: string;
+  viewSrcSet?: string;
   shareUrl?: string;
   productId?: string;
   productName?: string;
@@ -67,6 +68,7 @@ export default async function WebshopPage() {
     title: art.productName ?? art.title,
     alt: art.alt,
     viewUrl: art.viewUrl,
+    ...(art.viewSrcSet ? { viewSrcSet: art.viewSrcSet } : {}),
     ...(art.shareUrl ? { shareUrl: art.shareUrl } : {}),
     hasProduct: art.hasProduct,
     ...(art.hasProduct && art.productId && art.prices

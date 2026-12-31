@@ -11,6 +11,7 @@ type MediaItem = {
   title: string;
   alt: string;
   viewUrl: string;
+  viewSrcSet?: string;
   productId?: string;
   productName?: string;
   prices?: Array<{ id: string; nickname?: string; unitAmount?: number; currency: string }>;
@@ -102,7 +103,7 @@ function ImageCard({
           }
         }}
       >
-        <Image
+        <img
           ref={(img) => {
             if (img && img.complete && img.naturalWidth) {
               setAspectRatio(img.naturalWidth / img.naturalHeight);
@@ -110,13 +111,12 @@ function ImageCard({
             }
           }}
           src={item.viewUrl}
+          srcSet={item.viewSrcSet}
           alt={item.alt}
-          fill
-          unoptimized
           sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 400px"
-          className={`object-cover cursor-pointer transition-opacity duration-500 ${loaded ? 'opacity-100' : 'opacity-0'}`}
+          className={`absolute inset-0 h-full w-full object-cover cursor-pointer transition-opacity duration-500 ${loaded ? 'opacity-100' : 'opacity-0'}`}
           loading={index < 12 ? "eager" : "lazy"}
-          priority={index < 3}
+          fetchPriority={index < 3 ? "high" : "auto"}
           decoding="async"
           onLoad={(e) => {
             const img = e.currentTarget;
